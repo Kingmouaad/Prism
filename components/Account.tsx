@@ -35,8 +35,8 @@ export default function Account({ tick, onAbout }: { tick: string; onAbout: () =
           </div>
         </>
       )}
-      <div className="mt-3 flex justify-between">
-        <button onClick={onAbout} className="label py-1">About you</button>
+      <div className="mt-3 flex flex-wrap justify-between gap-x-3">
+        <button onClick={onAbout} className="label w-full py-1 text-left">Make it yours</button>
         <Link href="/pricing" className="label py-1">Plans</Link>
         <button
           onClick={async () => {

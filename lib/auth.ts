@@ -29,6 +29,9 @@ export const auth = betterAuth({
     additionalFields: {
       plan: { type: "string", defaultValue: "free", input: false },
       instructions: { type: "string", defaultValue: "", input: false },
+      lensName: { type: "string", defaultValue: "", input: false },
+      lensColor: { type: "string", defaultValue: "", input: false },
+      lensPrompt: { type: "string", defaultValue: "", input: false },
     },
   },
 });

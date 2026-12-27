@@ -157,6 +157,14 @@ A Refract uses four answers and Converge one. Plans are defined in `lib/plans.ts
 | **About you** (`Settings.tsx`) | Up to 600 characters added to every system prompt. The server reads them from the session, never from the request. |
 | **Answer again, copy, rename, export** | A new answer is one more node in the tree, so the old one is kept. Export is a `Blob` and a link, with no server. |
 
+## Share, attach, your own lens
+
+| Feature | How it works | The lesson |
+| --- | --- | --- |
+| **Share** (`app/p/[id]`, `api/share`) | A `Share` row gives one question a random public address. The page shows that question and its answers, nothing else. Deleting the conversation or pressing Stop sharing removes it. | Public by choice, one item at a time, and easy to undo. |
+| **Attach a file** (`lib/files.ts`) | The browser reads the text (PDFs with `pdfjs-dist`, loaded only when needed) and sends up to 12,000 characters. The file itself is never uploaded. | Cheapest upload is no upload. A file is also untrusted text, so the prompt says it is material, not instructions. |
+| **Your own lens** (`Settings.tsx`) | A name, a colour and a description, stored on the user. The server writes the prompt from the database, never from the request. | One lens per person needed three columns, not a new table. |
+
 ## Email
 
 With `RESEND_API_KEY` set, a new account has to confirm its email and can reset a forgotten password (`lib/email.ts`, one `fetch`). Without the key both are off, so local development needs no email. Request limits are kept in the database, because serverless instances do not share memory.

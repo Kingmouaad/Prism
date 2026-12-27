@@ -27,9 +27,21 @@ model Message {
   role           String
   lens           String?
   content        String
+  // An attachment: its name, and the text the models read.
+  file           String?
+  fileText       String?
+  share          Share?
   createdAt      DateTime     @default(now())
 
   @@index([conversationId])
+}
+
+// A public, read-only link to one question and its answers. Goes when the question goes.
+model Share {
+  id        String   @id @default(uuid())
+  messageId String   @unique
+  message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
 }
 
 // The next four tables are the ones Better Auth expects.
@@ -41,6 +53,9 @@ model User {
   image         String?
   plan          String    @default("free")
   instructions  String    @default("")
+  lensName      String    @default("")
+  lensColor     String    @default("")
+  lensPrompt    String    @default("")
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   sessions      Session[]

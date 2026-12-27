@@ -1,5 +1,5 @@
 // Browser-side calls to the API. The UI should use these rather than fetch directly.
-import type { ConversationSummary, Lens, Msg } from "./contract";
+import type { ConversationSummary, Lens, Msg, MyLens } from "./contract";
 
 async function ok(res: Response) {
   if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? `Request failed (${res.status})`);
@@ -20,17 +20,25 @@ export const renameConversation = async (id: string, title: string) => {
   await ok(await fetch(`/api/conversations/${id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ title }) }));
 };
 
-export const getInstructions = async (): Promise<string> => (await (await ok(await fetch("/api/profile", { cache: "no-store" }))).json()).instructions;
+export type Profile = { instructions: string; lens: MyLens };
 
-export const saveInstructions = async (instructions: string) => {
-  await ok(await fetch("/api/profile", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ instructions }) }));
+export const getProfile = async (): Promise<Profile> => (await ok(await fetch("/api/profile", { cache: "no-store" }))).json();
+
+export const saveProfile = async (profile: Profile) => {
+  await ok(await fetch("/api/profile", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(profile) }));
 };
+
+const share = async (method: "POST" | "DELETE", messageId: string) =>
+  ok(await fetch("/api/share", { method, headers: { "content-type": "application/json" }, body: JSON.stringify({ messageId }) }));
+export const shareQuestion = async (messageId: string): Promise<string> => (await (await share("POST", messageId)).json()).id;
+export const unshareQuestion = async (messageId: string) => void (await share("DELETE", messageId));
 
 /** Saves the user's message. No conversationId starts a new conversation. parentId is the reply being answered or forked from. */
 export const sendMessage = async (input: {
   content: string;
   conversationId?: string;
   parentId?: string | null;
+  file?: { name: string; text: string };
 }): Promise<{ conversationId: string; message: Msg }> =>
   (
     await ok(

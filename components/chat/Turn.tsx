@@ -16,6 +16,7 @@ export type Actions = {
   fork: (reply: Msg) => void;
   speak: (id: string, text: string) => void;
   freshDone: () => void;
+  share: (userId: string) => void;
 };
 
 type Props = {
@@ -34,6 +35,7 @@ const WAITING: Partial<Record<Lens, string[]>> = {
   builder: ["Sketching the plan", "Sorting the first step", "Measuring twice"],
   poet: ["Turning it sideways", "Listening for an image", "Waiting on a metaphor"],
   teacher: ["Finding the first principle", "Choosing an example", "Drawing it on the board"],
+  custom: ["Thinking your way", "Following your brief"],
   converge: ["Gathering the four beams", "Weighing the disagreements", "Bringing it to a point"],
 };
 
@@ -251,6 +253,13 @@ function Prism({ turn, live, fresh, actions, ...p }: Props) {
         ))}
       </div>
 
+      {(replyOf("custom") || live.custom) && (
+        <article aria-label={LENSES.custom.name} className="mt-3 border-t-2 bg-coal p-4" style={{ borderColor: LENSES.custom.color }}>
+          <h3 className="font-display mb-3 text-2xl leading-none" style={{ color: LENSES.custom.color }}>{LENSES.custom.name}</h3>
+          <Reply lens="custom" userId={userId} reply={replyOf("custom")} live={live.custom} actions={actions} chosen={turn.chosen?.lens === "custom"} showContinue {...p} />
+        </article>
+      )}
+
       <ClickSpark sparkColor={SPECTRUM} sparkCount={16} sparkRadius={80} sparkSize={18} disabled={Boolean(merged || mergeLive) || ready < 2 || streaming}>
       <div data-merge className="relative mt-2">
         {!merged && !mergeLive ? (
@@ -305,6 +314,20 @@ function TurnView(props: Props) {
       <h2 className={`font-display mb-6 whitespace-pre-wrap leading-[1.05] [overflow-wrap:anywhere] ${turn.user.content.length > 140 ? "text-2xl" : "text-4xl md:text-5xl"}`}>
         {turn.user.content}
       </h2>
+      {(turn.user.file || turn.replies.length > 0) && (
+        <div className="label -mt-3 mb-6 flex flex-wrap items-center gap-2 text-mute">
+          {turn.user.file && (
+            <span className="pill">
+              <span aria-hidden>▤</span> <span className="max-w-48 truncate normal-case">{turn.user.file}</span>
+            </span>
+          )}
+          {turn.replies.length > 0 && (
+            <button onClick={() => actions.share(turn.user.id)} disabled={busy} title="Make a public link to this question and its answers" className="pill">
+              <span aria-hidden>↗</span> Share
+            </button>
+          )}
+        </div>
+      )}
       {split ? (
         <Prism {...props} />
       ) : (
