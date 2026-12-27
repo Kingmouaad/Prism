@@ -1,11 +1,12 @@
 "use client";
-import { useRef, type RefObject } from "react";
+import { useRef, useState, type RefObject } from "react";
 import { LENSES, REFRACT, type Lens } from "@/lib/contract";
+import { ACCEPT, FILE_LIMIT, readAttachment, type Attachment } from "@/lib/files";
 import ClickSpark from "../bits/ClickSpark";
 import LensPicker from "./LensPicker";
 import { useMic } from "./voice";
 
-export const PICKABLE: Lens[] = ["direct", "skeptic", "builder", "poet", "teacher"];
+export const PICKABLE: Lens[] = ["direct", "skeptic", "builder", "poet", "teacher", "custom"];
 
 type Props = {
   input: RefObject<HTMLTextAreaElement | null>;
@@ -15,6 +16,9 @@ type Props = {
   onRefract: (v: boolean) => void;
   lens: Lens;
   onLens: (l: Lens) => void;
+  lenses: Lens[];
+  attachment: Attachment | null;
+  onAttach: (a: Attachment | null) => void;
   busy: boolean;
   sending: boolean;
   forking: Lens | null;
@@ -25,6 +29,19 @@ type Props = {
 
 export default function Composer({ input, ...p }: Props) {
   const before = useRef("");
+  const picker = useRef<HTMLInputElement>(null);
+  const [fileNote, setFileNote] = useState("");
+
+  const attach = async (file?: File) => {
+    if (!file) return;
+    setFileNote("Reading…");
+    try {
+      p.onAttach(await readAttachment(file));
+      setFileNote("");
+    } catch (e) {
+      setFileNote(e instanceof Error ? e.message : "Could not read that file.");
+    }
+  };
   const { onChange } = p;
   const { orb, ...mic } = useMic((said) => onChange(`${before.current}${said}`));
 
@@ -47,6 +64,14 @@ export default function Composer({ input, ...p }: Props) {
       )}
       <div className={`border bg-coal transition-colors focus-within:border-paper/60 ${p.refract ? "border-paper/40" : "border-line"}`}>
         {p.refract && <div aria-hidden className="h-px bg-[linear-gradient(90deg,var(--color-red),var(--color-amber),var(--color-green),var(--color-blue))]" />}
+        {p.attachment && (
+          <p className="label flex items-center gap-2 px-4 pt-3 text-mute">
+            <span aria-hidden>▤</span>
+            <span className="min-w-0 truncate normal-case text-paper">{p.attachment.name}</span>
+            {p.attachment.cut && <span className="shrink-0">first {FILE_LIMIT / 1000}k only</span>}
+            <button type="button" onClick={() => p.onAttach(null)} aria-label="Remove the file" className="px-2 text-paper">×</button>
+          </p>
+        )}
         <textarea
           ref={input}
           value={p.value}
@@ -73,7 +98,20 @@ export default function Composer({ input, ...p }: Props) {
           >
             <span aria-hidden>△</span> <span className="max-[359px]:sr-only">Refract</span>
           </button>
-          {!p.refract && <LensPicker options={PICKABLE} value={p.lens} onChange={p.onLens} />}
+          {!p.refract && <LensPicker options={p.lenses} value={p.lens} onChange={p.onLens} />}
+          <input
+            ref={picker}
+            type="file"
+            accept={ACCEPT}
+            hidden
+            onChange={(e) => {
+              attach(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
+          <button type="button" onClick={() => picker.current?.click()} aria-label="Attach a file" title="Attach a PDF, text or code file" className="pill label">
+            <span aria-hidden>＋</span> <span className="compact">File</span>
+          </button>
           <div className="ml-auto flex items-center gap-2">
           {mic.supported && (
             <button
@@ -108,6 +146,7 @@ export default function Composer({ input, ...p }: Props) {
           </div>
         </div>
       </div>
+      {fileNote && <p role="status" className="mt-1 text-sm text-mute">{fileNote}</p>}
       {mic.error && <p role="alert" className="mt-1 text-sm text-red">{mic.error}</p>}
     </form>
   );
