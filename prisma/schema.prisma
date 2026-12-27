@@ -40,6 +40,7 @@ model User {
   emailVerified Boolean   @default(false)
   image         String?
   plan          String    @default("free")
+  instructions  String    @default("")
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   sessions      Session[]
@@ -99,4 +100,11 @@ model Usage {
   count  Int    @default(0)
 
   @@id([userId, day])
+}
+
+model RateLimit {
+  id          String @id
+  key         String @unique
+  count       Int
+  lastRequest BigInt
 }

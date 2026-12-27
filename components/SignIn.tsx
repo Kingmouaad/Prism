@@ -25,9 +25,21 @@ function Field({ label, children, ...input }: InputHTMLAttributes<HTMLInputEleme
   );
 }
 
-export default function SignIn() {
+type Mode = "in" | "up" | "forgot" | "reset";
+
+const COPY: Record<Mode, { title: string; line: string; button: string }> = {
+  in: { title: "Welcome back.", line: "Your conversations are where you left them.", button: "Sign in" },
+  up: { title: "Join the light.", line: "Free: 20 answers every day. No card.", button: "Create account" },
+  forgot: { title: "Lost the key?", line: "We will email you a link to choose a new password.", button: "Send the link" },
+  reset: { title: "A new password.", line: "Choose one you have not used here before.", button: "Save password" },
+};
+
+export default function SignIn({ email: emailOn = false, reset = false }: { email?: boolean; reset?: boolean }) {
   const root = useRef<HTMLElement>(null);
-  const [creating, setCreating] = useState(false);
+  const [mode, setMode] = useState<Mode>(reset ? "reset" : "in");
+  const [sent, setSent] = useState("");
+  const creating = mode === "up";
+  const { title, line, button } = COPY[mode];
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -50,18 +62,31 @@ export default function SignIn() {
     const password = String(form.get("password"));
     setBusy(true);
     setError("");
-    const result = await (creating
-      ? authClient.signUp.email({ email, password, name: String(form.get("name")) })
-      : authClient.signIn.email({ email, password })
-    ).catch(() => ({ error: { message: "Lost the connection." } }));
-    if (result.error) {
-      setError(result.error.message ?? "That did not work.");
-      setBusy(false);
-    }
+    const lost = () => ({ data: null, error: { message: "Lost the connection.", code: "" } });
+    const result = await (mode === "up"
+      ? authClient.signUp.email({ email, password, name: String(form.get("name")), callbackURL: "/chat" })
+      : mode === "in"
+        ? authClient.signIn.email({ email, password, callbackURL: "/chat" })
+        : mode === "forgot"
+          ? authClient.requestPasswordReset({ email, redirectTo: "/reset" })
+          : authClient.resetPassword({ newPassword: password, token: new URLSearchParams(window.location.search).get("token") ?? "" })
+    ).catch(lost);
+    setBusy(false);
+    // Signing in before confirming sends a fresh link.
+    if (result.error?.code === "EMAIL_NOT_VERIFIED") return setSent(`We sent a new link to ${email}. Open it to confirm your email.`);
+    if (result.error) return setError(result.error.message ?? "That did not work.");
+    if (mode === "forgot") return setSent(`If ${email} has an account, a reset link is on its way.`);
+    if (mode === "up" && !(result.data && "token" in result.data && result.data.token)) return setSent(`We sent a link to ${email}. Open it to confirm your email.`);
+    setBusy(true);
     // A full load, so nothing remembered from before (or from another account) survives.
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- the full load is the point
-    else window.location.assign("/chat");
+    window.location.assign(mode === "reset" ? "/signin" : "/chat");
   }
+
+  const go = (next: Mode) => {
+    setMode(next);
+    setError("");
+    setSent("");
+  };
 
   return (
     <main ref={root} className="grid min-h-dvh lg:grid-cols-[1.15fr_1fr]">
@@ -89,57 +114,60 @@ export default function SignIn() {
 
       <section className="beam flex items-start justify-center px-5 py-8 lg:items-center">
         <div className="w-full max-w-sm">
-          <h1 data-rise className="font-display text-5xl leading-none">{creating ? "Join the light." : "Welcome back."}</h1>
-          <p data-rise className="mt-3 text-mute">{creating ? "Free: 20 answers every day. No card." : "Your conversations are where you left them."}</p>
+          <h1 data-rise className="font-display text-5xl leading-none">{sent ? "Check your inbox." : title}</h1>
+          <p data-rise className="mt-3 text-mute">{sent || line}</p>
 
-          <div data-rise role="group" aria-label="Sign in or create an account" className="relative mt-8 grid grid-cols-2 rounded-full border border-line p-1">
-            <span aria-hidden className={`absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-paper transition-transform duration-300 ${creating ? "translate-x-full" : ""}`} />
-            {[false, true].map((mode) => (
-              <button
-                key={String(mode)}
-                type="button"
-                aria-pressed={creating === mode}
-                onClick={() => {
-                  setCreating(mode);
-                  setError("");
-                }}
-                className={`label relative py-2.5 transition-colors ${creating === mode ? "text-ink" : "text-mute"}`}
-              >
-                {mode ? "Create account" : "Sign in"}
-              </button>
-            ))}
-          </div>
+          {(mode === "in" || mode === "up") && (
+            <div data-rise role="group" aria-label="Sign in or create an account" className="relative mt-8 grid grid-cols-2 rounded-full border border-line p-1">
+              <span aria-hidden className={`absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-paper transition-transform duration-300 ${creating ? "translate-x-full" : ""}`} />
+              {(["in", "up"] as const).map((m) => (
+                <button key={m} type="button" aria-pressed={mode === m} onClick={() => go(m)} className={`label relative py-2.5 transition-colors ${mode === m ? "text-ink" : "text-mute"}`}>
+                  {COPY[m].button}
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* post, so a submit before the script loads can never put the password in the address bar */}
-          <form method="post" onSubmit={submit} className="mt-6 space-y-3">
+          <form method="post" onSubmit={submit} hidden={!!sent} className="mt-6 space-y-3">
             {creating && <Field label="Name" name="name" required maxLength={60} autoComplete="name" placeholder="What should we call you?" />}
-            <Field label="Email" name="email" type="email" required autoComplete="email" placeholder="you@example.com" />
-            <Field
-              label="Password"
+            {mode !== "reset" && <Field label="Email" name="email" type="email" required autoComplete="email" placeholder="you@example.com" />}
+            {mode !== "forgot" && <Field
+              label={mode === "reset" ? "New password" : "Password"}
               name="password"
               type={show ? "text" : "password"}
               required
               minLength={8}
               maxLength={128}
-              autoComplete={creating ? "new-password" : "current-password"}
+              autoComplete={mode === "in" ? "current-password" : "new-password"}
               placeholder="At least 8 characters"
             >
               <button type="button" aria-pressed={show} onClick={() => setShow(!show)} className="label self-stretch pl-3 text-mute hover:text-paper">
                 {show ? "Hide" : "Show"}
               </button>
-            </Field>
+            </Field>}
+            {mode === "in" && emailOn && (
+              <button type="button" onClick={() => go("forgot")} className="block py-1 text-sm text-mute underline underline-offset-4 hover:text-paper">
+                Forgot your password?
+              </button>
+            )}
             {error && <p role="alert" className="text-sm text-red">{error}</p>}
             <div data-rise className="pt-2">
               <button
                 disabled={busy}
                 className="group label flex w-full items-center justify-center gap-3 rounded-full bg-paper py-4 text-ink transition-[box-shadow,opacity] hover:shadow-[0_0_32px_rgba(243,240,232,0.35)] disabled:opacity-60"
               >
-                {busy ? "One moment…" : creating ? "Create account" : "Sign in"}
+                {busy ? "One moment…" : button}
                 <span aria-hidden className="transition-transform group-hover:translate-x-1">→</span>
               </button>
             </div>
           </form>
-          <p data-rise className="mt-6 text-center text-sm text-mute">
+          <p data-rise className="mt-6 flex justify-center gap-6 text-sm text-mute">
+            {mode === "reset" ? (
+              <Link href="/signin" className="underline underline-offset-4 hover:text-paper">Back to sign in</Link>
+            ) : (
+              (mode === "forgot" || sent) && <button type="button" onClick={() => go("in")} className="underline underline-offset-4 hover:text-paper">Back to sign in</button>
+            )}
             <Link href="/pricing" className="underline underline-offset-4 hover:text-paper">See the plans</Link>
           </p>
         </div>
