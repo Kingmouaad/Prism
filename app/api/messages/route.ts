@@ -1,17 +1,19 @@
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { FILE_LIMIT } from "@/lib/files";
 import { currentUser, signedOut } from "@/lib/session";
 
 const Body = z.object({
   content: z.string().trim().min(1).max(4000),
   conversationId: z.uuid().optional(),
   parentId: z.uuid().nullish(),
+  file: z.object({ name: z.string().min(1).max(120), text: z.string().min(1).max(FILE_LIMIT) }).optional(),
 });
 
 export async function POST(req: Request) {
   const body = Body.safeParse(await req.json().catch(() => null));
   if (!body.success) return Response.json({ error: "Write a message of up to 4000 characters." }, { status: 400 });
-  const { content, conversationId, parentId } = body.data;
+  const { content, conversationId, parentId, file } = body.data;
   const user = await currentUser();
   if (!user) return signedOut();
   const owner = user.id;
@@ -28,7 +30,8 @@ export async function POST(req: Request) {
   }
 
   const message = await db.message.create({
-    data: { conversationId: id, parentId: conversationId ? (parentId ?? null) : null, role: "user", content },
+    data: { conversationId: id, parentId: conversationId ? (parentId ?? null) : null, role: "user", content, file: file?.name, fileText: file?.text },
+    omit: { fileText: true },
   });
   return Response.json({ conversationId: id, message });
 }

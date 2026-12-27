@@ -10,7 +10,7 @@ export async function GET(_req: Request, { params }: Ctx) {
   if (!user) return signedOut();
   const found = await db.conversation.findFirst({
     where: { id: (await params).id, owner: user.id },
-    select: { id: true, title: true, messages: { orderBy: { createdAt: "asc" } } },
+    select: { id: true, title: true, messages: { orderBy: { createdAt: "asc" }, omit: { fileText: true } } },
   });
   return found ? Response.json(found) : notFound();
 }
