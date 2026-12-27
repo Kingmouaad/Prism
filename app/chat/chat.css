@@ -1,0 +1,35 @@
+:root { color-scheme: dark; }
+
+/* In a layer, so Tailwind utilities on the same element still win. */
+@layer components {
+  .label { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--color-line); border-radius: 999px; padding: 5px 12px; min-height: 34px; }
+  /* Text buttons under a reply: tall enough for a thumb. */
+  .actions button { min-height: 32px; }
+  .pill:hover:not(:disabled) { border-color: var(--color-paper); }
+  .pill:disabled { opacity: 0.4; }
+}
+
+/* Waiting for the model: a beam sweeps the empty column. */
+.sweep { position: relative; height: 2px; overflow: hidden; background: var(--color-line); }
+.sweep::after { content: ""; position: absolute; inset: 0; width: 45%; background: linear-gradient(90deg, transparent, var(--beam), transparent); animation: sweep 1.3s linear infinite; }
+@keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(225%); } }
+.ghost { height: 9px; border-radius: 2px; background: var(--beam); animation: ghost 1.8s ease-in-out infinite; }
+@keyframes ghost { 0%, 100% { opacity: 0.06; } 50% { opacity: 0.22; } }
+.caret::after { content: ""; display: inline-block; width: 0.5em; height: 1em; margin-left: 3px; vertical-align: -0.15em; background: var(--beam); animation: blink 0.9s steps(2) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.twinkle { animation: twinkle 3s ease-in-out infinite; }
+@keyframes twinkle { 50% { opacity: 0.45; } }
+.star:focus-visible { outline: none; }
+.star:focus-visible .ring, .star:hover .ring { opacity: 1; }
+
+/* Narrow phones: keep the message box to one row. The words stay readable to screen readers. */
+@media (max-width: 440px) {
+  .pill { padding-inline: 9px; }
+  .compact { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sweep::after, .ghost, .caret::after, .twinkle { animation: none; }
+  .ghost { opacity: 0.14; }
+}
