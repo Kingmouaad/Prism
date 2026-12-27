@@ -2,6 +2,7 @@
 import { useRef, type RefObject } from "react";
 import { LENSES, REFRACT, type Lens } from "@/lib/contract";
 import ClickSpark from "../bits/ClickSpark";
+import LensPicker from "./LensPicker";
 import { useMic } from "./voice";
 
 export const PICKABLE: Lens[] = ["direct", "skeptic", "builder", "poet", "teacher"];
@@ -72,17 +73,7 @@ export default function Composer({ input, ...p }: Props) {
           >
             <span aria-hidden>△</span> <span className="max-[359px]:sr-only">Refract</span>
           </button>
-          {!p.refract && (
-            <label className="pill label">
-              <span className="size-2 rounded-full" style={{ background: LENSES[p.lens].color }} />
-              <span className="sr-only">Lens</span>
-              <select value={p.lens} onChange={(e) => p.onLens(e.target.value as Lens)} className="-my-[6px] h-8 cursor-pointer bg-coal uppercase outline-offset-4">
-                {PICKABLE.map((l) => (
-                  <option key={l} value={l}>{LENSES[l].name}</option>
-                ))}
-              </select>
-            </label>
-          )}
+          {!p.refract && <LensPicker options={PICKABLE} value={p.lens} onChange={p.onLens} />}
           <div className="ml-auto flex items-center gap-2">
           {mic.supported && (
             <button
