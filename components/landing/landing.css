@@ -1,0 +1,6 @@
+/* Preloader is pure CSS so it always leaves, even if JavaScript never runs. */
+.pre { animation: pre-out 0.4s 0.45s cubic-bezier(0.76, 0, 0.24, 1) forwards; }
+.pre-line { transform-origin: left; animation: pre-line 0.45s cubic-bezier(0.65, 0, 0.35, 1) both; }
+@keyframes pre-line { from { transform: scaleX(0); } }
+@keyframes pre-out { to { clip-path: inset(0 0 100% 0); visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .pre { display: none; } }
