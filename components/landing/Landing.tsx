@@ -89,16 +89,16 @@ export default function Landing() {
           ))}
         </div>
         <div className="relative">
-          <h2 data-split className="font-display text-[19vw] leading-[0.86] md:text-[min(15vw,28svh)]">
+          <h2 data-split className="font-display text-[19vw] leading-[0.86] md:text-[min(15vw,24svh)]">
             Ask once.
             <br />
             <em>See it whole.</em>
           </h2>
-          <div className="mt-12">
+          <div className="mb-6 mt-[min(3rem,5svh)]">
             <Magnetic href="/chat" big>Start asking</Magnetic>
           </div>
         </div>
-        <p className="absolute bottom-14 font-mono text-[10px] uppercase tracking-[0.25em] text-mute">Prism &middot; one question, many minds</p>
+        <p className="absolute bottom-12 font-mono text-[10px] uppercase tracking-[0.25em] text-mute">Prism &middot; one question, many minds</p>
       </footer>
       </ClickSpark>
     </div>
