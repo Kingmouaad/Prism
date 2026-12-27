@@ -1,0 +1,13 @@
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: prism-pg
+    environment:
+      POSTGRES_PASSWORD: prism
+      POSTGRES_DB: prism
+    ports:
+      - "127.0.0.1:5444:5432"
+    volumes:
+      - prism-data:/var/lib/postgresql/data
+volumes:
+  prism-data:
