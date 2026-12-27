@@ -16,6 +16,16 @@ export const deleteConversation = async (id: string) => {
   await ok(await fetch(`/api/conversations/${id}`, { method: "DELETE" }));
 };
 
+export const renameConversation = async (id: string, title: string) => {
+  await ok(await fetch(`/api/conversations/${id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ title }) }));
+};
+
+export const getInstructions = async (): Promise<string> => (await (await ok(await fetch("/api/profile", { cache: "no-store" }))).json()).instructions;
+
+export const saveInstructions = async (instructions: string) => {
+  await ok(await fetch("/api/profile", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ instructions }) }));
+};
+
 /** Saves the user's message. No conversationId starts a new conversation. parentId is the reply being answered or forked from. */
 export const sendMessage = async (input: {
   content: string;

@@ -29,6 +29,7 @@ export async function POST(req: Request) {
   for (let m: (typeof all)[number] | undefined = question; m && path.length < 12; m = byId.get(m.parentId ?? "")) path.unshift(m);
 
   let system = `You are PRISM, a helpful AI. Reply in the user's language. Use plain text, short paragraphs, under 180 words. ${LENSES[lens].prompt}`;
+  if (user.instructions) system += `\n\nThe person asking told you this about themselves and how to answer. Respect it where it fits:\n${user.instructions}`;
   if (lens === "converge") {
     const beams = all.filter((m) => m.parentId === question.id && m.lens !== "converge" && m.content);
     if (beams.length < 2) return Response.json({ error: "Refract the question first." }, { status: 409 });

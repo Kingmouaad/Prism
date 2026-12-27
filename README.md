@@ -148,6 +148,19 @@ A Refract uses four answers and Converge one. Plans are defined in `lib/plans.ts
 
 **How the limit works** (`lib/usage.ts`): the server takes one answer *before* calling the model, using a single update that only succeeds while the count is under the limit. Four requests arriving together with two answers left let exactly two through. If the model never answers, it is given back. The count lives in its own table, so deleting a conversation does not reset it.
 
+## Everyday tools
+
+| Tool | What to learn from it |
+| --- | --- |
+| **Ctrl K** menu (`Palette.tsx`) | A native `<dialog>` gives focus trapping and Escape for free. The list is a combobox: focus stays in the input while the arrows move `aria-selected`. |
+| **Lens picker** (`LensPicker.tsx`) | A native `<select>` cannot be styled when open. Replacing it means taking over its job: arrow keys, Escape, closing on blur and ARIA roles. |
+| **About you** (`Settings.tsx`) | Up to 600 characters added to every system prompt. The server reads them from the session, never from the request. |
+| **Answer again, copy, rename, export** | A new answer is one more node in the tree, so the old one is kept. Export is a `Blob` and a link, with no server. |
+
+## Email
+
+With `RESEND_API_KEY` set, a new account has to confirm its email and can reset a forgotten password (`lib/email.ts`, one `fetch`). Without the key both are off, so local development needs no email. Request limits are kept in the database, because serverless instances do not share memory.
+
 ## Where it runs
 
 Vercel builds every push to `main`. The database is Neon, connected through Vercel, and the build creates any missing tables (`vercel-build` in `package.json`). The model and sign-in settings are environment variables on Vercel.
@@ -242,5 +255,5 @@ Checked in headless Chrome at 320, 390, 768, 844 (phone on its side), 1024 and 1
 ## What is not done
 
 - **Payments.** The plans page shows the paid plans as coming soon.
-- **Email verification and password reset.** Both need an email sender. Without verification, one person can open several free accounts.
+- Searching inside messages. The command menu searches conversation titles.
 - Testing on real phones, Safari and Firefox, and the microphone on real hardware.

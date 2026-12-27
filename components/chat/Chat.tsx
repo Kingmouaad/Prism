@@ -2,11 +2,13 @@
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { deleteConversation, getConversation, listConversations, sendMessage, streamReply } from "@/lib/client";
-import { REFRACT, type ConversationSummary, type Lens, type Msg } from "@/lib/contract";
+import { deleteConversation, getConversation, listConversations, renameConversation, sendMessage, streamReply } from "@/lib/client";
+import { LENSES, REFRACT, type ConversationSummary, type Lens, type Msg } from "@/lib/contract";
 import Account from "../Account";
 import Composer, { PICKABLE } from "./Composer";
 import Empty from "./Empty";
+import Palette, { type Command } from "./Palette";
+import Settings from "./Settings";
 import Sidebar from "./Sidebar";
 import { branch } from "./tree";
 import TurnView, { type Actions, type Live } from "./Turn";
@@ -15,6 +17,8 @@ import { useReadAloud } from "./voice";
 type Conversation = { id: string; messages: Msg[] };
 // The star map is downloaded the first time someone opens it.
 const Constellation = dynamic(() => import("./Constellation"));
+// By id, not by ref: the command menu builds these actions while rendering.
+const focusComposer = () => document.querySelector<HTMLTextAreaElement>("#composer textarea")?.focus();
 const NONE: Partial<Record<Lens, Live>> = {};
 
 /** The address bar is the state: ?c=conversation&at=message. Next keeps useSearchParams in step with the history API. */
@@ -46,6 +50,7 @@ export default function Chat() {
   const [sendError, setSendError] = useState("");
   const [drawer, setDrawer] = useState(false);
   const [map, setMap] = useState(false);
+  const [panel, setPanel] = useState<"commands" | "about" | null>(null);
   const controllers = useRef(new Map<string, AbortController>());
   const input = useRef<HTMLTextAreaElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -189,7 +194,7 @@ export default function Chat() {
     setSendError("");
     setDrawer(false);
     go(next, null);
-    if (!next) input.current?.focus();
+    if (!next) focusComposer();
   };
 
   const remove = async (target: string) => {
@@ -202,6 +207,58 @@ export default function Chat() {
       setHistoryError(reason(e));
     }
   };
+
+  const rename = async (target: string, title: string) => {
+    try {
+      await renameConversation(target, title);
+      await refreshHistory();
+    } catch (e) {
+      setHistoryError(reason(e));
+    }
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "k") return;
+      e.preventDefault();
+      setPanel((now) => (now ? null : "commands"));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const exportMarkdown = () => {
+    const body = turns.map((t) => `## ${t.user.content}\n\n${t.replies.map((r) => `### ${LENSES[r.lens ?? "direct"].name}\n\n${r.content}`).join("\n\n")}`).join("\n\n");
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([body], { type: "text/markdown" }));
+    link.download = "prism-conversation.md";
+    link.click();
+    URL.revokeObjectURL(link.href);
+  };
+
+  const commands = (): Command[] => [
+    { id: "new", group: "Actions", label: "New question", run: () => open(null) },
+    { id: "refract", group: "Actions", label: refract ? "Turn Refract off" : "Turn Refract on", run: () => setRefract(!refract) },
+    { id: "about", group: "Actions", label: "About you: tell the lenses how to answer", run: () => setPanel("about") },
+    ...(messages.length
+      ? [
+          { id: "map", group: "Actions", label: "Open the constellation", run: () => setMap(true) },
+          { id: "export", group: "Actions", label: "Export this conversation as Markdown", run: exportMarkdown },
+        ]
+      : []),
+    ...PICKABLE.map((l) => ({
+      id: l,
+      group: "Lenses",
+      label: `Ask as the ${LENSES[l].name}`,
+      color: LENSES[l].color,
+      run: () => {
+        setRefract(false);
+        setLens(l);
+        focusComposer();
+      },
+    })),
+    ...(history ?? []).map((c) => ({ id: c.id, group: "Past questions", label: c.title, run: () => open(c.id) })),
+  ];
 
   // Stable across keystrokes and stream ticks so finished turns don't re-render.
   const actions = useMemo<Actions>(
@@ -232,16 +289,20 @@ export default function Chat() {
         onOpen={open}
         onNew={() => open(null)}
         onDelete={remove}
+        onRename={rename}
         onClose={() => setDrawer(false)}
         onRetry={refreshHistory}
-        footer={<Account tick={Object.values(live).map((l) => l.status).join() + messages.length} />}
+        footer={<Account tick={Object.values(live).map((l) => l.status).join() + messages.length} onAbout={() => setPanel("about")} />}
       />
       <main className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center gap-3 border-b border-line px-4 py-3">
           <button onClick={() => setDrawer(true)} className="pill label md:hidden">History</button>
           <p className="min-w-0 flex-1 truncate text-sm text-mute">{id ? title : "New question"}</p>
+          <button onClick={() => setPanel("commands")} aria-keyshortcuts="Control+K Meta+K" className="pill label">
+            <span aria-hidden>⌕</span> <span className="compact">Search</span> <kbd className="text-mute max-md:hidden">Ctrl K</kbd>
+          </button>
           <button onClick={() => setMap(true)} disabled={messages.length === 0} className="pill label">
-            <span aria-hidden>✦</span> Constellation
+            <span aria-hidden>✦</span> <span className="compact">Constellation</span>
           </button>
         </header>
 
@@ -295,6 +356,8 @@ export default function Chat() {
         />
       </main>
 
+      {panel === "commands" && <Palette commands={commands()} onClose={() => setPanel((now) => (now === "commands" ? null : now))} />}
+      {panel === "about" && <Settings onClose={() => setPanel(null)} />}
       {map && (
         <Constellation
           messages={messages}

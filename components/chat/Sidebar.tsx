@@ -11,13 +11,15 @@ type Props = {
   onOpen: (id: string) => void;
   onNew: () => void;
   onDelete: (id: string) => Promise<void>;
+  onRename: (id: string, title: string) => Promise<void>;
   onClose: () => void;
   onRetry: () => void;
   footer: ReactNode;
 };
 
-export default function Sidebar({ open, items, error, current, onOpen, onNew, onDelete, onClose, onRetry, footer }: Props) {
+export default function Sidebar({ open, items, error, current, onOpen, onNew, onDelete, onRename, onClose, onRetry, footer }: Props) {
   const [asking, setAsking] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState<string | null>(null);
   return (
     <>
       {open && <button aria-label="Close history" onClick={onClose} className="fixed inset-0 z-20 bg-ink/70 md:hidden" />}
@@ -42,7 +44,24 @@ export default function Sidebar({ open, items, error, current, onOpen, onNew, on
           {items?.length === 0 && <li className="px-3 text-sm text-mute">Nothing yet. Ask something.</li>}
           {items?.map((c) => (
             <li key={c.id} className={`group border-l ${c.id === current ? "border-paper bg-coal" : "border-transparent"}`}>
-              {asking === c.id ? (
+              {renaming === c.id ? (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const title = String(new FormData(e.currentTarget).get("title")).trim();
+                    setRenaming(null);
+                    if (title && title !== c.title) onRename(c.id, title);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key !== "Escape") return;
+                    e.stopPropagation();
+                    setRenaming(null);
+                  }}
+                  className="px-2 py-1"
+                >
+                  <input name="title" autoFocus defaultValue={c.title} maxLength={60} aria-label="Conversation name" onBlur={(e) => e.currentTarget.form?.requestSubmit()} className="w-full rounded border border-line bg-ink px-2 py-1 text-sm" />
+                </form>
+              ) : asking === c.id ? (
                 <div role="group" aria-label={`Delete ${c.title}?`} className="flex items-center gap-2 px-3 py-2 text-sm">
                   <span className="mr-auto">Delete this?</span>
                   <button
@@ -65,6 +84,13 @@ export default function Sidebar({ open, items, error, current, onOpen, onNew, on
                     className="min-w-0 flex-1 truncate px-3 py-2 text-left text-sm"
                   >
                     {c.title}
+                  </button>
+                  <button
+                    onClick={() => setRenaming(c.id)}
+                    aria-label={`Rename ${c.title}`}
+                    className="px-1.5 py-2 text-mute hover:text-paper md:opacity-0 md:focus-visible:opacity-100 md:group-hover:opacity-100"
+                  >
+                    ✎
                   </button>
                   <button
                     onClick={() => setAsking(c.id)}

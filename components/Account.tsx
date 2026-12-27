@@ -8,7 +8,7 @@ import { PLANS, type Plan } from "@/lib/plans";
 type Usage = { plan: Plan; used: number; limit: number };
 
 /** Who you are and what is left today. \`tick\` changes whenever an answer does. */
-export default function Account({ tick }: { tick: string }) {
+export default function Account({ tick, onAbout }: { tick: string; onAbout: () => void }) {
   const router = useRouter();
   const { data, isPending } = authClient.useSession();
   const [usage, setUsage] = useState<Usage | null>(null);
@@ -36,6 +36,7 @@ export default function Account({ tick }: { tick: string }) {
         </>
       )}
       <div className="mt-3 flex justify-between">
+        <button onClick={onAbout} className="label py-1">About you</button>
         <Link href="/pricing" className="label py-1">Plans</Link>
         <button
           onClick={async () => {

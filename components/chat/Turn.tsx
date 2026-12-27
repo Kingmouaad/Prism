@@ -4,6 +4,7 @@ import gsap from "gsap";
 import { memo, useEffect, useRef, useState } from "react";
 import { LENSES, REFRACT, type Lens, type Msg } from "@/lib/contract";
 import ClickSpark from "../bits/ClickSpark";
+import Copy from "./Copy";
 import SpotlightCard from "./bits/SpotlightCard";
 import Text from "./Text";
 import type { Turn as TurnData } from "./tree";
@@ -74,6 +75,8 @@ function Reply({ lens, reply, live, chosen, showContinue, ...p }: { lens: Lens; 
           {!live && !reply && <button onClick={() => p.actions.run(p.userId, lens)}>Ask the {LENSES[lens].name}</button>}
           {!live && reply && (
             <>
+              <Copy text={reply.content} />
+              <button onClick={() => p.actions.run(p.userId, lens)} disabled={p.busy} title="Uses one of today's answers">↻ Again</button>
               <button onClick={() => p.actions.fork(reply)} disabled={p.busy}>⑂ Fork from here</button>
               {p.canSpeak && (
                 <button aria-pressed={p.speaking === reply.id} onClick={() => p.actions.speak(reply.id, reply.content)}>
